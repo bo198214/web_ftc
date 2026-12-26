@@ -23,6 +23,9 @@ my $tmp = $prefix.'/tmp';
 
 #biggest allowed number in the input, a number n is expanded to n nested Frac
 my $maxNumber = 1000;
+#room for the haskell expressions of all cells together (in characters),
+#hugs runs out of memory below that anyway
+my $room = 500000;
 
 #converts [a1,a2,...;b1,b2,...] into haskell expression 
 my $r;
@@ -92,7 +95,10 @@ sub simple2haskell {
     else { return 1; }
   }
   
-  while ( s2h == 1) {}
+  while ( s2h == 1) {
+    if ( length($r) > $room ) { $r = ''; last; } #error, too big
+  }
+  $room -= length($r);
   return $r;
 }
 
