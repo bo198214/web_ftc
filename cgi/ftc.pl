@@ -9,7 +9,9 @@ my $LATEXSHOW = 'showAsLatex';
 
 
 my $LOCAL;
-if ( $ARGV[0] ) { $LOCAL = 1; } else { $LOCAL = 0; }
+#web servers pass a query string without "=" as command line argument,
+#so the command line only counts if we are not called as CGI script
+if ( $ARGV[0] && ! $ENV{'GATEWAY_INTERFACE'} ) { $LOCAL = 1; } else { $LOCAL = 0; }
 
 if ( $LOCAL ) { 
   $prefix = '/'; }
@@ -95,9 +97,12 @@ if ( $LOCAL ) {
   exit; 
 }
 
+#number of cells
+my $maxn = 99;
 my $n;
-if ( param('n') =~ m/[0-9]+/ ) { $n = param('n'); }
+if ( param('n') =~ m/^[0-9]+\z/ ) { $n = param('n') + 0; }
 else              { $n = 3; }
+if ( $n > $maxn ) { $n = $maxn; }
 
 my @input = ('','','');
 
@@ -162,12 +167,13 @@ if ( param('swap') ) {
   $input[0] = $t;
 }
 
-if ( param('newcell')) {
-  $n = param('n') + 1;
+if ( param('newcell') && $n < $maxn ) {
+  $n += 1;
 }
 
 my $showExplanation = param('showExplanation');
 if ( not defined $showExplanation ) { $showExplanation = 1; }
+$showExplanation = $showExplanation ? 1 : 0;
 if ( param('toggleExplanation') ) {
   if ( $showExplanation ) { $showExplanation = 0; }
   else { $showExplanation = 1; }
@@ -193,9 +199,6 @@ my @sout = ('','','');
     }
   }
   print TMPFILE ")\n";
-  for (my $i=0;$i<$n;$i+=1) {
-    print TMPFILE '-- '.$input[$i].$/;
-  }
   close TMPFILE;
 
 
@@ -214,6 +217,8 @@ my @sout = ('','','');
 sub htft {
   my ($i) = @_;
   my $ord = $i + 1;
+  my $latex = CGI::escapeHTML($hout[$i]);
+  my $simple = CGI::escapeHTML($sout[$i]);
 
   my $deletebutton = '<td><input type="submit" title="delete this cell" name="delete'.$i.'" value="x"></input></td>';
   my $toOneButton = '<td><input type="submit" title="transfer content to cell 1" name="toOne'.$i.'" value="to1"></input></td>';
@@ -250,9 +255,9 @@ sub htft {
      <td><input type="submit" title="clear" name="clear$i" value="c"></input></td>
      $deletebutton
   </tr></table></td></tr>
-  <tr><td><img alt="" src="/cgi-bin/mimetex.cgi?$hout[$i]"></img></td></tr>
+  <tr><td><img alt="" src="/cgi-bin/mimetex.cgi?$latex"></img></td></tr>
   <tr><td><table><tr>
-     <td><input type="text" name="input$i" value="$sout[$i]" size="20" maxlength="100000"></input></td>
+     <td><input type="text" name="input$i" value="$simple" size="20" maxlength="100000"></input></td>
      <td><input type="submit" name="enter$i" value="enter"></input></td>
   </tr></table></td></tr>
   <tr><td><table><tr>
@@ -264,7 +269,7 @@ EOHTFT
 
 
 my $opSymbol = param('op');
-if ( ! $opSymbol ) { $opSymbol = '?' }
+if ( $opSymbol !~ m/^[+*o]\z/ ) { $opSymbol = '?' }
 
 print 'Content-type: text/html
 
