@@ -59,6 +59,7 @@ sub simple2haskell {
       $denomDone[$depth] =1;
     }
     elsif ( $s =~ s/^\]// ) { 
+      if ( $depth < 1 ) { return -1; } #error, no matching [
       if ( ! $denomDone[$depth] ) {
         substr($r,$placeholder[$depth],3) = '] [';
       }
