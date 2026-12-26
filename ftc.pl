@@ -3,6 +3,9 @@
 use strict;
 use CGI ("param");
 
+#bigger requests (in bytes) are ignored, i.e. show the start page
+$CGI::POST_MAX = 1000000;
+
 my $prefix = '/var/www/vhosts/h17167.web83.alfahosting-server.de/files/usr';
 my $LATEXSHOW = 'showAsLatex';
 #my $LATEXSHOW = 'showAsLatextf';
@@ -12,7 +15,9 @@ my $KATEX = 'https://cdn.jsdelivr.net/npm/katex@0.19.2/dist';
 
 
 my $LOCAL;
-if ( $ARGV[0] ) { $LOCAL = 1; } else { $LOCAL = 0; }
+#web servers pass a query string without "=" as command line argument,
+#so the command line only counts if we are not called as CGI script
+if ( $ARGV[0] && ! $ENV{'GATEWAY_INTERFACE'} ) { $LOCAL = 1; } else { $LOCAL = 0; }
 
 if ( $LOCAL ) { 
   $prefix = '/'; }
@@ -22,6 +27,14 @@ else {
 }
 my $tmp = $prefix.'/tmp';
 
+#biggest allowed number in the input, a number n is expanded to n nested Frac
+my $maxNumber = 1000;
+#room for the haskell expressions of all cells together (in characters),
+#hugs runs out of memory below that anyway
+my $room = 500000;
+#number of tokens that are read for all cells together
+my $steps = 1000000;
+
 #converts [a1,a2,...;b1,b2,...] into haskell expression 
 my $r;
 my $s;
@@ -29,7 +42,7 @@ my $depth;
 my @placeholder;
 my @denomDone;
 sub simple2haskell {
-  ($s) = @_;
+  my ($input) = @_;
   $r = '';
   $depth = 0;
   @placeholder = ();
@@ -49,6 +62,7 @@ sub simple2haskell {
       $denomDone[$depth] =1;
     }
     elsif ( $s =~ s/^\]// ) { 
+      if ( $depth < 1 ) { return -1; } #error, no matching [
       if ( ! $denomDone[$depth] ) {
         substr($r,$placeholder[$depth],3) = '] [';
       }
@@ -57,6 +71,7 @@ sub simple2haskell {
     }
     elsif ( $s =~ s/^,// ) { $r .= ','; }
     elsif ( $s =~ s/^([0-9]+)// ) {
+      if ( $1 > $maxNumber ) { return -1; } #error
       if ( $1 < 5 ) { 
         $r .= "rf$1"; 
       }
@@ -89,7 +104,14 @@ sub simple2haskell {
     else { return 1; }
   }
   
-  while ( s2h == 1) {}
+  #hand over single tokens, cutting them off a long string is slow
+  while ( $input =~ m/\G\s*([0-9]+|.)/gs ) {
+    $s = $1;
+    if ( s2h() == -1 ) { last; } #error
+    $steps -= 1;
+    if ( length($r) > $room || $steps < 0 ) { $r = ''; last; } #error, too big
+  }
+  $room -= length($r);
   return $r;
 }
 
@@ -98,9 +120,12 @@ if ( $LOCAL ) {
   exit; 
 }
 
+#number of cells
+my $maxn = 99;
 my $n;
-if ( param('n') =~ m/[0-9]+/ ) { $n = param('n'); }
+if ( param('n') =~ m/^[0-9]+\z/ ) { $n = param('n') + 0; }
 else              { $n = 3; }
+if ( $n > $maxn ) { $n = $maxn; }
 
 my @input = ('','','');
 
@@ -165,12 +190,13 @@ if ( param('swap') ) {
   $input[0] = $t;
 }
 
-if ( param('newcell')) {
-  $n = param('n') + 1;
+if ( param('newcell') && $n < $maxn ) {
+  $n += 1;
 }
 
 my $showExplanation = param('showExplanation');
 if ( not defined $showExplanation ) { $showExplanation = 1; }
+$showExplanation = $showExplanation ? 1 : 0;
 if ( param('toggleExplanation') ) {
   if ( $showExplanation ) { $showExplanation = 0; }
   else { $showExplanation = 1; }
@@ -196,9 +222,6 @@ my @sout = ('','','');
     }
   }
   print TMPFILE ")\n";
-  for (my $i=0;$i<$n;$i+=1) {
-    print TMPFILE '-- '.$input[$i].$/;
-  }
   close TMPFILE;
 
 
@@ -218,6 +241,7 @@ sub htft {
   my ($i) = @_;
   my $ord = $i + 1;
   my $tex = CGI::escapeHTML($hout[$i]);
+  my $simple = CGI::escapeHTML($sout[$i]);
 
   my $deletebutton = '<td><input type="submit" title="delete this cell" name="delete'.$i.'" value="x"></input></td>';
   my $toOneButton = '<td><input type="submit" title="transfer content to cell 1" name="toOne'.$i.'" value="to1"></input></td>';
@@ -256,7 +280,7 @@ sub htft {
   </tr></table></td></tr>
   <tr><td><span class="math">$tex</span></td></tr>
   <tr><td><table><tr>
-     <td><input type="text" name="input$i" value="$sout[$i]" size="20" maxlength="100000"></input></td>
+     <td><input type="text" name="input$i" value="$simple" size="20" maxlength="100000"></input></td>
      <td><input type="submit" name="enter$i" value="enter"></input></td>
   </tr></table></td></tr>
   <tr><td><table><tr>
@@ -268,7 +292,7 @@ EOHTFT
 
 
 my $opSymbol = param('op');
-if ( ! $opSymbol ) { $opSymbol = '?' }
+if ( $opSymbol !~ m/^[+*o]\z/ ) { $opSymbol = '?' }
 
 print 'Content-type: text/html
 
