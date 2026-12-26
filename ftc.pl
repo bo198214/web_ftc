@@ -21,6 +21,9 @@ else {
 }
 my $tmp = $prefix.'/tmp';
 
+#biggest allowed number in the input, a number n is expanded to n nested Frac
+my $maxNumber = 1000;
+
 #converts [a1,a2,...;b1,b2,...] into haskell expression 
 my $r;
 my $s;
@@ -56,6 +59,7 @@ sub simple2haskell {
     }
     elsif ( $s =~ s/^,// ) { $r .= ','; }
     elsif ( $s =~ s/^([0-9]+)// ) {
+      if ( $1 > $maxNumber ) { return -1; } #error
       if ( $1 < 5 ) { 
         $r .= "rf$1"; 
       }
