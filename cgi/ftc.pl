@@ -29,6 +29,8 @@ my $maxNumber = 1000;
 #room for the haskell expressions of all cells together (in characters),
 #hugs runs out of memory below that anyway
 my $room = 500000;
+#number of tokens that are read for all cells together
+my $steps = 1000000;
 
 #converts [a1,a2,...;b1,b2,...] into haskell expression 
 my $r;
@@ -37,7 +39,7 @@ my $depth;
 my @placeholder;
 my @denomDone;
 sub simple2haskell {
-  ($s) = @_;
+  my ($input) = @_;
   $r = '';
   $depth = 0;
   @placeholder = ();
@@ -98,8 +100,12 @@ sub simple2haskell {
     else { return 1; }
   }
   
-  while ( s2h == 1) {
-    if ( length($r) > $room ) { $r = ''; last; } #error, too big
+  #hand over single tokens, cutting them off a long string is slow
+  while ( $input =~ m/\G\s*([0-9]+|.)/gs ) {
+    $s = $1;
+    if ( s2h() == -1 ) { last; } #error
+    $steps -= 1;
+    if ( length($r) > $room || $steps < 0 ) { $r = ''; last; } #error, too big
   }
   $room -= length($r);
   return $r;
