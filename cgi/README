@@ -10,14 +10,8 @@ ftc.pl. Possibly needed additional libraries (was  libgmp.so.3 and
 libreadline.so.5) put into $prefix/lib.
 Also $prefix/tmp must exist.
 
-You also need mimetex.cgi installed at /cgi-bin.
-If you want to do it a bit more sophisticated, because such a mass of
-Bmatrix commands can exhaust the needed GET method quickly, do the
-following: TODO
-
-
-Bugs:
-Currently by some reason the following expression leads to errornous
-graphic display, probably/perhaps because the to mimetex.cgi transmitted
-string is too long and becomes truncated.
-[[[;1,[;1,1,5]];],[[[1,[;1,1,5];],[[4;],[[[3;],[3;],[[[[[[2;];1];[3;]];1];[[[3;];[[2;];1]];[4;]]];1];[[2;],[2;],[[[[3;];[[2;];1]];[4;]];[[[[2;];1];[3;]];1]];[[1;],[[4;];[[3;];[[2;];1]]];]]];[4;],[4;],1];[[3;],[[[2;],[2;],[[[[3;];[[2;];1]];[4;]];[[[[2;];1];[3;]];1]];[[1;],[[4;];[[3;];[[2;];1]]];]];[3;],[3;],[[[[[[2;];1];[3;]];1];[[[3;];[[2;];1]];[4;]]];1]];[[2;],[[[1;],[[4;];[[3;];[[2;];1]]];];[2;],[2;],[[[[3;];[[2;];1]];[4;]];[[[[2;];1];[3;]];1]]];[[;[1;],[[4;];[[3;];[[2;];1]]]];]]]];1];[[;1,[;1,1,5]];],[[;1,[;1,1,5]];],[[[[3;],[[[2;],[2;],[[[[3;];[[2;];1]];[4;]];[[[[2;];1];[3;]];1]];[[1;],[[4;];[[3;];[[2;];1]]];]];[3;],[3;],[[[[[[2;];1];[3;]];1];[[[3;];[[2;];1]];[4;]]];1]];[[2;],[[[1;],[[4;];[[3;];[[2;];1]]];];[2;],[2;],[[[[3;];[[2;];1]];[4;]];[[[[2;];1];[3;]];1]]];[[;[1;],[[4;];[[3;];[[2;];1]]]];]]];[4;],[[[3;],[3;],[[[[[[2;];1];[3;]];1];[[[3;];[[2;];1]];[4;]]];1];[[2;],[2;],[[[[3;];[[2;];1]];[4;]];[[[[2;];1];[3;]];1]];[[1;],[[4;];[[3;];[[2;];1]]];]]];[4;],[4;],1]];[[[[2;],[[[1;],[[4;];[[3;];[[2;];1]]];];[2;],[2;],[[[[3;];[[2;];1]];[4;]];[[[[2;];1];[3;]];1]]];[[;[1;],[[4;];[[3;];[[2;];1]]]];]];[3;],[[[2;],[2;],[[[[3;];[[2;];1]];[4;]];[[[[2;];1];[3;]];1]];[[1;],[[4;];[[3;];[[2;];1]]];]];[3;],[3;],[[[[[[2;];1];[3;]];1];[[[3;];[[2;];1]];[4;]]];1]]];[[[[;[1;],[[4;];[[3;];[[2;];1]]]];];[2;],[[[1;],[[4;];[[3;];[[2;];1]]];];[2;],[2;],[[[[3;];[[2;];1]];[4;]];[[[[2;];1];[3;]];1]]]];[[;[;[1;],[[4;];[[3;];[[2;];1]]]]];[[;1,[;1,1,5]];]]]]]];1]
+The formulas are rendered in the browser by KaTeX (https://katex.org), so
+JavaScript must be enabled there. By default KaTeX is loaded from the
+jsdelivr CDN. To serve it from your own server, copy the content of the dist
+directory of the KaTeX release to some place outside of cgi-bin and set $KATEX
+in ftc.pl to its URL (explanation.html contains the URL directly).
