@@ -3,6 +3,9 @@
 use strict;
 use CGI ("param");
 
+#bigger requests (in bytes) are ignored, i.e. show the start page
+$CGI::POST_MAX = 1000000;
+
 my $prefix = '/var/www/vhosts/h17167.web83.alfahosting-server.de/files/usr';
 my $LATEXSHOW = 'showAsLatex';
 #my $LATEXSHOW = 'showAsLatextf';
