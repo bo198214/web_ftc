@@ -10,6 +10,9 @@ my $prefix = '/var/www/vhosts/h17167.web83.alfahosting-server.de/files/usr';
 my $LATEXSHOW = 'showAsLatex';
 #my $LATEXSHOW = 'showAsLatextf';
 
+#where browsers load KaTeX from; can also be a local copy, e.g. '/katex'
+my $KATEX = 'https://cdn.jsdelivr.net/npm/katex@0.19.2/dist';
+
 
 my $LOCAL;
 #web servers pass a query string without "=" as command line argument,
@@ -237,7 +240,7 @@ my @sout = ('','','');
 sub htft {
   my ($i) = @_;
   my $ord = $i + 1;
-  my $latex = CGI::escapeHTML($hout[$i]);
+  my $tex = CGI::escapeHTML($hout[$i]);
   my $simple = CGI::escapeHTML($sout[$i]);
 
   my $deletebutton = '<td><input type="submit" title="delete this cell" name="delete'.$i.'" value="x"></input></td>';
@@ -275,7 +278,7 @@ sub htft {
      <td><input type="submit" title="clear" name="clear$i" value="c"></input></td>
      $deletebutton
   </tr></table></td></tr>
-  <tr><td><img alt="" src="/cgi-bin/mimetex.cgi?$latex"></img></td></tr>
+  <tr><td><span class="math">$tex</span></td></tr>
   <tr><td><table><tr>
      <td><input type="text" name="input$i" value="$simple" size="20" maxlength="100000"></input></td>
      <td><input type="submit" name="enter$i" value="enter"></input></td>
@@ -298,8 +301,21 @@ print 'Content-type: text/html
 <head>
   <meta http-equiv="Content-Type" content="text/html; charset=US-ASCII"/>
   <title>Tree Fraction Calculator</title>
+  <link rel="stylesheet" type="text/css" href="'.$KATEX.'/katex.min.css"/>
+  <script type="text/javascript" defer="defer" src="'.$KATEX.'/katex.min.js"></script>
+  <script type="text/javascript">
+    document.addEventListener("DOMContentLoaded", function () {
+      document.querySelectorAll(".math").forEach(function (el) {
+        katex.render(el.textContent, el, {throwOnError: false});
+      });
+    });
+  </script>
   <style type="text/css">
     span {background-color: #e8e8e8}
+    .math, .math span {background-color: transparent}
+    .math {white-space: nowrap}
+    /* tall KaTeX braces have invisible boxes that would cover the buttons */
+    input {position: relative; z-index: 1}
   </style>
 </head>
 <body>
@@ -389,18 +405,18 @@ Some more examples you should try:
         enter <span>[1,[1,1]]</span><sub>1</sub>, <span>[1,[1,1],[[1,1,1]];]</span><sub>2</sub>, press <span>*</span>, <span>%</span><sub>3</sub><br/>
         Caution: computation expensive! Could fail to finish,with error message.
 </td></tr>
-<tr><td> <img alt="2^{n+1}o2^{-n}=2" src="/cgi-bin/mimetex.cgi?2^{n+1}\circ 2^{-n}=2"/></td>
+<tr><td> <span class="math">2^{n+1}\circ 2^{-n}=2</span></td>
     <td> 
           enter <span>[1,2,[1,2]]</span><sub>1</sub>, <span>[1,2]</span><sub>2</sub>, press <span>~</span><sub>2</sub>, <span>*</span>, <span>%</span><sub>3</sub><br/>
-          enter <span>[1,2,[1,2],[1,2,[1,2]]]</span><sub>1</sub>, <span>[1,2,[1,2]]</span><sub>2</sub>, press <span>~</span><sub>2</sub>, <span>*</span> , <span>%</span><sub>3</sub> (does not work with IE, expression too big)<br/>
-          Notice that <img alt="2^n" src="/cgi-bin/mimetex.cgi?2^n"/> corresponds to the number n as defined in set theory, e.g. <img alt="2^3" src="/cgi-bin/mimetex.cgi?2^3"/> = {{},{{}},{{},{{}}}}=[1,2,[1,2]]<br/>
+          enter <span>[1,2,[1,2],[1,2,[1,2]]]</span><sub>1</sub>, <span>[1,2,[1,2]]</span><sub>2</sub>, press <span>~</span><sub>2</sub>, <span>*</span> , <span>%</span><sub>3</sub><br/>
+          Notice that <span class="math">2^n</span> corresponds to the number n as defined in set theory, e.g. <span class="math">2^3</span> = {{},{{}},{{},{{}}}}=[1,2,[1,2]]<br/>
           enter <span>2o2o2o2</span><sub>1</sub>, <span>2o2o2</span><sub>2</sub>, press <span>~</span><sub>2</sub>, <span>*</span> , <span>%</span><sub>3</sub><br/>
 </td></tr>
 </table>
 After that, experiment for your own.
 <h3>Some more details</h3>
 Fractional trees have the general form
-<div style="text-align: center;"><img alt="{a1,...,am}`{b1,...,bn}" src="/cgi-bin/mimetex.cgi?\begin{Bmatrix}b_1,\dots,b_n \\\\ a_1,\dots,a_m\end{Bmatrix}"/></div> 
+<div style="text-align: center;"><span class="math">\begin{Bmatrix}b_1,\dots,b_n \\\\ a_1,\dots,a_m\end{Bmatrix}</span></div> 
 where those
 a<sub>1</sub>,...,a<sub>m</sub>;b<sub>1</sub>,...,b<sub>n</sub>  are
 again fractional trees. So they are built up recursively, starting
@@ -412,13 +428,13 @@ which can be quite unmanageable for bigger expression. For
 [...[1]...], for example 4 is short for [[[1]]]. To handle empty
 sequences in the graphical representation we write according with the rules
 <div style="text-align: center;"><p>
-<img alt="1=[;]" src="/cgi-bin/mimetex.cgi?1=[;]"/><br/>
-<img alt="{b1,...,bn}=[b1,...,bn]" src="/cgi-bin/mimetex.cgi?\begin{Bmatrix}b_1,\dots,b_n\end{Bmatrix}=[;b_1,...,b_n]"/><br/>
-<img alt="~{a1,...,an}=[a1,...,an;]" src="/cgi-bin/mimetex.cgi?\sim\begin{Bmatrix}a_1,\dots,a_m\end{Bmatrix}=[a_1,...,a_m;]"/><br/>
+<span class="math">1=[;]</span><br/>
+<span class="math">\begin{Bmatrix}b_1,\dots,b_n\end{Bmatrix}=[;b_1,...,b_n]</span><br/>
+<span class="math">\sim\begin{Bmatrix}a_1,\dots,a_m\end{Bmatrix}=[a_1,...,a_m;]</span><br/>
 </p></div>
 The fraction intention is expressed by
 
-<div style="text-align: center;"><p><img alt="~{a1,...,am}o{b1,...,bn}" src="/cgi-bin/mimetex.cgi?\sim\{a_1,\dots,a_m\}\circ \{b_1,\dots,b_n\}=\begin{Bmatrix}b_1,\dots,b_n \\\\ a_1,\dots,a_m\end{Bmatrix}"/></p></div>
+<div style="text-align: center;"><p><span class="math">\sim\{a_1,\dots,a_m\}\circ \{b_1,\dots,b_n\}=\begin{Bmatrix}b_1,\dots,b_n \\\\ a_1,\dots,a_m\end{Bmatrix}</span></p></div>
 
 Verify the following laws by some examples<br/>
 <div style="text-align: center;"><p>
