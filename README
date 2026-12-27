@@ -14,4 +14,4 @@ The formulas are rendered in the browser by KaTeX (https://katex.org), so
 JavaScript must be enabled there. By default KaTeX is loaded from the
 jsdelivr CDN. To serve it from your own server, copy the content of the dist
 directory of the KaTeX release to some place outside of cgi-bin and set $KATEX
-in ftc.pl to its URL (explanation.html contains the URL directly).
+in ftc.pl to its URL.
