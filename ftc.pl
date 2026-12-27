@@ -129,6 +129,12 @@ if ( $n > $maxn ) { $n = $maxn; }
 
 my @input = ('','','');
 
+#haskell functions that sort the elements inside [...], by the value of the
+#order button
+my %orders = ( 'one' => 'arrangeAtOne' );
+#the function to apply to each cell
+my @arrange = ();
+
 for (my $i=0;$i<$n;$i++) {
   if ( param("delete$i") ) {
     for (my $j=$i+1;$j<$n;$j+=1) {
@@ -157,6 +163,9 @@ for (my $i=0;$i<$n;$i++) {
   }
   if ( param("leftInc$i") ) {
     $input[$i] = '1+(' . $input[$i] . ')';
+  }
+  if ( param("order$i") ) {
+    $arrange[$i] = $orders{param("order$i")};
   }
 
 }
@@ -203,21 +212,6 @@ if ( param('toggleExplanation') ) {
 }
 
 
-#orders for the elements inside [...]: value, label and the haskell function
-#that sorts a tree before it is shown, the first one is the default
-my @orders = (
-  ['one',  'order at 1', 'arrangeAtOne'],
-  ['none', 'unordered',  'id'],
-);
-my ($order) = grep { $_->[0] eq param('order') } @orders;
-if ( not defined $order ) { $order = $orders[0]; }
-my $orderOptions = '';
-foreach my $o (@orders) {
-  my $selected = $o->[0] eq $order->[0] ? ' selected="selected"' : '';
-  $orderOptions .= '<option value="'.$o->[0].'"'.$selected.'>'.$o->[1].'</option>';
-}
-
-
 my @hout = ('','','');
 my @sout = ('','','');
 
@@ -230,7 +224,7 @@ my @sout = ('','','');
   for (my $i=0;$i<$n;$i+=1) {
     my $hinput = simple2haskell($input[$i]);
     if ( $hinput ) {
-      $hinput = $order->[2].' ('.$hinput.')';
+      if ( $arrange[$i] ) { $hinput = $arrange[$i].' ('.$hinput.')'; }
       print TMPFILE '++ ('.$LATEXSHOW.'('.$hinput.')) ++ "#" ++ (showAsSimple ('.$hinput.')) ++ "\n"';
     }
     else {
@@ -291,6 +285,7 @@ sub htft {
      <td><input type="submit" title="invert" name="op$i" value="~"></input></td>
      <td><input type="submit" title="increment" name="inc$i" value="+1"></input></td>
      <td><input type="submit" title="left increment" name="leftInc$i" value="1+"></input></td>
+     <td><button type="submit" title="sort the elements by the order at 1" name="order$i" value="one">&lt;<sub>1</sub></button></td>
      <td><input type="submit" title="clear" name="clear$i" value="c"></input></td>
      $deletebutton
   </tr></table></td></tr>
@@ -331,7 +326,8 @@ print 'Content-type: text/html
     .math, .math span {background-color: transparent}
     .math {white-space: nowrap}
     /* tall KaTeX braces have invisible boxes that would cover the buttons */
-    input {position: relative; z-index: 1}
+    input, button {position: relative; z-index: 1}
+    button sub {line-height: 0}
   </style>
 </head>
 <body>
@@ -382,7 +378,6 @@ print '<div><input type="hidden" name="n" value="'.$n.'"/>
 <input type="submit" title="create extra cell" name="newcell" value="new cell"></input>
 <input type="hidden" name="showExplanation" value="'.$showExplanation.'"/>
 <input type="submit" title="toggle explanation" name="toggleExplanation" value="toggle explanation"/>
-<select title="order of the elements inside [...]" name="order" onchange="this.form.submit()">'.$orderOptions.'</select>
 </div></form>
 </div>';
 
