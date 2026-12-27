@@ -285,8 +285,11 @@ cn n r = if n <= 0 then r else
 -- definition 44 of "Arborescent numbers". By proposition 125 it compares the
 -- sequences of derivatives lexicographically.
 --
--- That different cancelled trees have different sequences is conjecture 16
--- there, a counterexample would let the comparison run forever.
+-- Different cancelled trees have different sequences, so the comparison always
+-- comes to an end. This is the theorem FracTree.injective_formal in
+-- https://github.com/bo198214/arborescent_numbers (used there to prove
+-- conjecture 16), and FracTree.isLinearCoppiceOrder_ltAtOne says that this is a
+-- linear order compatible with the operations (conjecture 13).
 
 -- values of the derivatives at 0
 type Derivatives = [Integer]
