@@ -4,7 +4,7 @@ module LCDivTree
      RFraction(Frac), RSemiFraction, e, inc, inv, (%*), (%+),
      umul, hmul, oc, cancel, c, cn, cn2, ncancel,
      fractionDepth1, fractionDepth, fractionCount1, fractionCount,
-     toTotalDivTree1, toTotalDivTree, showAsLatex, showAsLatextf, showAsSimple, showAsString1, show,
+     toTotalDivTree1, toTotalDivTree, arrangeAtOne, showAsLatex, showAsLatextf, showAsSimple, showAsString1, show,
     ) where
 import General
 import List
@@ -277,20 +277,92 @@ cn n r = if n <= 0 then r else
 -- c :: RFraction -> RFraction 
 -- c r = cn2 (fractionDepth r) r
 
-sle1 :: RSemiFraction -> RSemiFraction -> Bool
-sle1 [] b = True
-sle1 a [] = a == []
-sle1 a b = 
-    let (a1:ar) = sort a; (b1:br) = sort b in
-        if sle a1 b1 
-           then True
-           else sle1 ar br
+-- Linear order on the trees, compatible with %* and %+ (inv reverses it).
+--
+-- Let 1 be the function id, [b1,...,bn] the function id^(b1*...*bn) and %*
+-- the composition of functions. Then r is smaller than s if r(x) < s(x) for
+-- all x > 1 near enough to 1. This is the order <a| (arrow down) for a = 1 in
+-- definition 44 of "Arborescent numbers". By proposition 125 it compares the
+-- sequences of derivatives lexicographically.
+--
+-- Different cancelled trees have different sequences, so the comparison always
+-- comes to an end. This is the theorem FracTree.injective_formal in
+-- https://github.com/bo198214/arborescent_numbers (used there to prove
+-- conjecture 16), and FracTree.isLinearCoppiceOrder_ltAtOne says that this is a
+-- linear order compatible with the operations (conjecture 13).
+
+-- values of the derivatives at 0
+type Derivatives = [Integer]
+
+pascal :: [[Integer]]
+pascal = iterate (\row -> zipWith (+) (0:row) (row ++ [0])) [1]
+
+dmul :: Derivatives -> Derivatives -> Derivatives
+dmul f g = [ sum (zipWith3 (\k fi gi -> k*fi*gi) row f (reverse (take n g)))
+             | (n,row) <- zip [1..] pascal ]
+
+-- exp of f, where f(0) = 0
+dexp :: Derivatives -> Derivatives
+dexp f = r where r = 1 : dmul (tail f) r
+
+-- f after g, where g(0) = 0
+dcompose :: Derivatives -> Derivatives -> Derivatives
+dcompose f g = head f : dmul (dcompose (tail f) g) (tail g)
+
+dsum :: RSemiFraction -> Derivatives
+dsum s = foldr (zipWith (+)) (repeat 0) (map derivatives s)
+
+-- The derivatives of h(t) = ln(f(exp(t))) for the function f of the tree. This
+-- does not change the order, but makes all derivatives integers. For the tree
+-- (Frac a b) it is h(t) = t * exp(sum of b at t - sum of a at h(t)).
+derivatives :: RFraction -> Derivatives
+derivatives (Frac a b) = h
+    where h = 0 : zipWith (*) [1..] (dexp f)
+          f = if null a then dsum b
+              else zipWith (-) (dsum b) (dcompose (dsum a) h)
+
+-- only for cancelled trees
+compareCancelled :: RFraction -> RFraction -> Ordering
+compareCancelled (Frac [] [r]) (Frac [] [s]) = compareCancelled r s
+compareCancelled r@(Frac a b) s@(Frac a' b')
+    | null al && null ar = compareProd bl br
+    | null bl && null br = compareProd ar al
+    | otherwise          = compare (derivatives r) (derivatives s)
+    where (al,ar) = (a \\ a', a' \\ a)
+          (bl,br) = (b \\ b', b' \\ b)
+          compareProd [] []   = EQ
+          compareProd [] _    = LT
+          compareProd _ []    = GT
+          compareProd [t] [u] = compareCancelled t u
+          compareProd t u     = compare (dsum t) (dsum u)
+
+-- the cancelled tree and the tree with all its elements in ascending order
+cancelArrange :: RFraction -> (RFraction,RFraction)
+cancelArrange (Frac a b) =
+    let a' = sortBy compareArranged (map cancelArrange a)
+        b' = sortBy compareArranged (map cancelArrange b)
+    in
+    ((Frac (map fst a') []) `oc` (Frac [] (map fst b')),
+     Frac (map snd a') (map snd b'))
+
+-- arguments are results of cancelArrange, trees that are only equal after
+-- canceling, e.g. 1 and [1;1], are ordered by the length of their notation
+compareArranged :: (RFraction,RFraction) -> (RFraction,RFraction) -> Ordering
+compareArranged (rc,r) (sc,s) =
+    let r' = showAsSimple r
+        s' = showAsSimple s
+    in
+    if r' == s' then EQ else
+    case compareCancelled rc sc of
+    EQ -> compare (length r',r') (length s',s')
+    o  -> o
+
+-- sorts the elements on all levels by this order, for the output
+arrangeAtOne :: RFraction -> RFraction
+arrangeAtOne r = snd (cancelArrange r)
 
 instance Ord RFraction where
-    a <= b = sle a b
-
-sle :: RFraction -> RFraction -> Bool
-sle (Frac den nom) (Frac den2 nom2) = sle1 (den ++ nom) (den2 ++ nom2)
+    compare r s = compareArranged (cancelArrange r) (cancelArrange s)
 
 toTotalDivTree1 :: RSemiFraction -> TotalDivTree.RWord
 toTotalDivTree1 [] = [] 
