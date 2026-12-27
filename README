@@ -1,6 +1,8 @@
 Make sure the python path is appropriate in the file ftc.py (it needs
 Python 3.6 or later, no additional packages) and put it into some
 subdirectory of cgi-bin. 
+ftc.pl only runs ftc.py, so that links to the former perl script keep
+working; put it into the same directory if you need that.
 Put there also the haskell files including LCDivTree.hs
 
 You need having installed the hugs98 (works with Sep2006) distribution
