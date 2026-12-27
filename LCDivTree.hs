@@ -4,7 +4,7 @@ module LCDivTree
      RFraction(Frac), RSemiFraction, e, inc, inv, (%*), (%+),
      umul, hmul, oc, cancel, c, cn, cn2, ncancel,
      fractionDepth1, fractionDepth, fractionCount1, fractionCount,
-     toTotalDivTree1, toTotalDivTree, showAsLatex, showAsLatextf, showAsSimple, showAsString1, show,
+     toTotalDivTree1, toTotalDivTree, arrangeAtOne, showAsLatex, showAsLatextf, showAsSimple, showAsString1, show,
     ) where
 import General
 import List
@@ -349,16 +349,17 @@ cancelArrange (Frac a b) =
 -- canceling, e.g. 1 and [1;1], are ordered by the length of their notation
 compareArranged :: (RFraction,RFraction) -> (RFraction,RFraction) -> Ordering
 compareArranged (rc,r) (sc,s) =
-    let r' = showAsSimple' r
-        s' = showAsSimple' s
+    let r' = showAsSimple r
+        s' = showAsSimple s
     in
     if r' == s' then EQ else
     case compareCancelled rc sc of
     EQ -> compare (length r',r') (length s',s')
     o  -> o
 
-arrange :: RFraction -> RFraction
-arrange r = snd (cancelArrange r)
+-- sorts the elements on all levels by this order, for the output
+arrangeAtOne :: RFraction -> RFraction
+arrangeAtOne r = snd (cancelArrange r)
 
 instance Ord RFraction where
     compare r s = compareArranged (cancelArrange r) (cancelArrange s)
@@ -431,7 +432,7 @@ instance Show RFraction where
 -- 
 -- -- problems showing [[2\,1]\[[2\]\2,1],1]\[[2,1]\] correctly
 showAsLatex :: RFraction -> String
-showAsLatex r = showAsLatexMatrix "Bmatrix" (arrange r)
+showAsLatex = showAsLatexMatrix "Bmatrix"
 -- showAsLatex (Frac [] []) = "1"
 -- showAsLatex (Frac [] b) = "\\underline{" ++ (showAsLatex1 b) ++ "}"
 -- showAsLatex (Frac a []) = "\\overline{" ++ (showAsLatex1 a) ++ "}"
@@ -439,21 +440,18 @@ showAsLatex r = showAsLatexMatrix "Bmatrix" (arrange r)
 
 showAsLatextf0 :: RSemiFraction -> String
 showAsLatextf0 ([]) = ""
-showAsLatextf0 ([x]) = showAsLatextf' x
-showAsLatextf0 (x:a) = (showAsLatextf' x) ++ "," ++ (showAsLatextf0 a)
+showAsLatextf0 ([x]) = showAsLatextf x
+showAsLatextf0 (x:a) = (showAsLatextf x) ++ "," ++ (showAsLatextf0 a)
 
 showAsLatextf :: RFraction -> String
-showAsLatextf r = showAsLatextf' (arrange r)
-
-showAsLatextf' :: RFraction -> String
-showAsLatextf' (Frac [] []) = "1"
-showAsLatextf' (Frac [] b) = 
+showAsLatextf (Frac [] []) = "1"
+showAsLatextf (Frac [] b) = 
    if isStack1 b then show (1+(fractionDepth1 b))
    else "\\{" ++ (showAsLatextf0 b) ++ "\\}"
-showAsLatextf' (Frac a []) = 
+showAsLatextf (Frac a []) = 
    if isStack1 a then  "\\sim" ++ (show (1+(fractionDepth1 a)))
    else "\\sim\\{" ++ (showAsLatextf0 a) ++ "\\}"
-showAsLatextf' (Frac a b) = 
+showAsLatextf (Frac a b) = 
    "\\tf{" ++ (showAsLatextf0 b) ++ "}{" ++ (showAsLatextf0 a) ++ "}"
 
 
@@ -485,18 +483,15 @@ showAsLatexMatrix matrixDelim (Frac a b) =
 
 showAsSimple0 :: RSemiFraction -> String
 showAsSimple0 [] = ""
-showAsSimple0 [x] = showAsSimple' x
-showAsSimple0 (x:a) = (showAsSimple' x) ++ "," ++ (showAsSimple0 a)
+showAsSimple0 [x] = showAsSimple x
+showAsSimple0 (x:a) = (showAsSimple x) ++ "," ++ (showAsSimple0 a)
 
 showAsSimple :: RFraction -> String
-showAsSimple r = showAsSimple' (arrange r)
-
-showAsSimple' :: RFraction -> String
-showAsSimple' (Frac [] []) = "1"
-showAsSimple' (Frac [] b) =
+showAsSimple (Frac [] []) = "1"
+showAsSimple (Frac [] b) =
    if isStack1 b then show (1+(fractionDepth1 b))
    else "[;" ++ (showAsSimple0 b) ++ "]"
-showAsSimple' (Frac a b) =
+showAsSimple (Frac a b) =
    "[" ++ (showAsSimple0 a) ++ ";" ++ (showAsSimple0 b) ++ "]"
 
 rf :: Int -> RFraction

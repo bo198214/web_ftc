@@ -203,6 +203,21 @@ if ( param('toggleExplanation') ) {
 }
 
 
+#orders for the elements inside [...]: value, label and the haskell function
+#that sorts a tree before it is shown, the first one is the default
+my @orders = (
+  ['one',  'order at 1', 'arrangeAtOne'],
+  ['none', 'unordered',  'id'],
+);
+my ($order) = grep { $_->[0] eq param('order') } @orders;
+if ( not defined $order ) { $order = $orders[0]; }
+my $orderOptions = '';
+foreach my $o (@orders) {
+  my $selected = $o->[0] eq $order->[0] ? ' selected="selected"' : '';
+  $orderOptions .= '<option value="'.$o->[0].'"'.$selected.'>'.$o->[1].'</option>';
+}
+
+
 my @hout = ('','','');
 my @sout = ('','','');
 
@@ -215,6 +230,7 @@ my @sout = ('','','');
   for (my $i=0;$i<$n;$i+=1) {
     my $hinput = simple2haskell($input[$i]);
     if ( $hinput ) {
+      $hinput = $order->[2].' ('.$hinput.')';
       print TMPFILE '++ ('.$LATEXSHOW.'('.$hinput.')) ++ "#" ++ (showAsSimple ('.$hinput.')) ++ "\n"';
     }
     else {
@@ -366,6 +382,7 @@ print '<div><input type="hidden" name="n" value="'.$n.'"/>
 <input type="submit" title="create extra cell" name="newcell" value="new cell"></input>
 <input type="hidden" name="showExplanation" value="'.$showExplanation.'"/>
 <input type="submit" title="toggle explanation" name="toggleExplanation" value="toggle explanation"/>
+<select title="order of the elements inside [...]" name="order" onchange="this.form.submit()">'.$orderOptions.'</select>
 </div></form>
 </div>';
 
